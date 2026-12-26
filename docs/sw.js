@@ -1,4 +1,4 @@
-const CACHE="games-night-shell-210-v2";
+const CACHE="games-night-shell-220-v1";
 const ASSETS=["./","./index.html","./style.css","./app.js","./model.mjs","./catalog.mjs","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png","./assets/games_night_icon.webp",...Array.from({length:6},(_,i)=>"./assets/gn_game_"+i+".webp")];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("games-night-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
