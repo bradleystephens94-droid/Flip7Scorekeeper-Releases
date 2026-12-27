@@ -12,3 +12,5 @@ textarea{font:inherit;resize:vertical;min-height:74px;background:#15172b;border:
 .free-plate{display:inline-block;border:2px solid #ffe2ce;border-radius:12px;background:#151527cf;padding:6px 15px}
 @keyframes profileGlow231{0%,100%{box-shadow:0 0 0 2px #9d8cf4}50%{box-shadow:0 0 20px 4px #cba6ff}}
 @media(prefers-reduced-motion:no-preference){.animated-profile .avatar{animation:profileGlow231 2.4s infinite}}
+
+.tv-link{display:block;padding:12px;border-radius:12px;color:inherit;background:#818cf825;text-align:center;font-weight:700}.recap-trend{display:flex;align-items:flex-end;gap:4px;overflow-x:auto}.recap-trend>div{flex:1;min-width:32px;text-align:center}.trend-track{height:110px;display:flex;align-items:flex-end;justify-content:center}.trend-track span{position:relative;display:block;width:80%;border-radius:6px;background:#646cd7;overflow:hidden}.trend-track i{display:block;position:absolute;bottom:0;width:100%;background:#4dd7b1}.recap-trend small{font-size:9px}
