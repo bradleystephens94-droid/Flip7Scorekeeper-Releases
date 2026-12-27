@@ -45,7 +45,7 @@ export function live(s){
 }
 export function mergeCosmetics(s,overlays){
  if(!s)return null;
- return {...s,profiles:arr(s.profiles).map(p=>{const c=overlays.find(x=>x.profileId===p.id);return c?{...p,nickname:String(c.nickname||"").slice(0,40),avatar:c.avatar||p.avatar,bannerDesign:c.bannerDesign||p.bannerDesign,bannerColor:c.bannerColor||p.bannerColor}:p})};
+ return {...s,profiles:arr(s.profiles).map(p=>{const c=overlays.find(x=>x.profileId===p.id);return c?{...p,nickname:String(c.nickname||"").slice(0,40),avatar:c.avatar||p.avatar,bannerDesign:c.bannerDesign||p.bannerDesign,bannerColor:c.bannerColor||p.bannerColor,personal:c.personal||p.personal}:p})};
 }
 
 export const legacyRule={at:0,retro:false,positions:[2,0,0,0,0,0,0,0,0,0],participation:1,weights:[1,1,1,1,1,1,1,1],tie:"full",flipBonus:0,streakBonus:0,nightBonus:0};
@@ -99,4 +99,30 @@ export function fameRows(s,category,type="",season="All time"){
  default:n=0;
  }
  return Number.isFinite(n)?{p,n,label:category==="Win rate"?(n/100).toFixed(1)+"%":category==="Fastest victory"?n+" turns":String(n)}:null}).filter(Boolean).sort((a,b)=>(category==="Fastest victory"?a.n-b.n:b.n-a.n)||name(s,a.p.id).localeCompare(name(s,b.p.id)));
+}
+
+export function nightAwards(s,nid){
+ const archived=s.family?.awards231?.[nid];if(Array.isArray(archived))return archived;
+ if(!arr(s.family?.closedNights).includes(nid))return [];
+ const games=encounters(s).filter(g=>g.session===nid).reverse(),people=[...new Set(games.flatMap(g=>g.players))],results=[];
+ if(!games.length)return results;
+ const add=(label,values,min,detail)=>{const max=Math.max(0,...Object.values(values));if(max>=min)results.push({label,players:people.filter(p=>values[p]===max),detail:detail(max)})};
+ const rows=standings(s,nid).filter(r=>r.played>0),top=rows[0],champions=rows.filter(r=>r.points===top?.points&&r.wins===top.wins).map(r=>r.id);
+ if(top)results.push({label:"Night champion",players:champions,detail:top.points+" league points"});
+ const mapped=f=>Object.fromEntries(people.map(p=>[p,f(p)]));
+ add("On Fire",mapped(p=>{let run=0,max=0;for(const g of games.filter(g=>g.players.includes(p))){run=g.winners.includes(p)?run+1:0;max=Math.max(run,max)}return max}),2,n=>n+" consecutive wins");
+ add("Versatile",mapped(p=>new Set(games.filter(g=>g.winners.includes(p)).map(g=>g.type)).size),2,n=>"Won "+n+" different game types");
+ add("Wooden Spoon",mapped(p=>games.filter(g=>g.players.length>1&&ranks(g)[p]===g.players.length&&!g.winners.includes(p)).length),1,n=>n+" recorded last places");
+ if(games.length>=4){const half=leagueRows(s,games.slice(0,Math.floor(games.length/2)),false),comeback=champions.filter(p=>half.some(r=>r.id===p&&r.points<half[0]?.points));if(comeback.length)results.push({label:"Comeback",players:comeback,detail:"Behind on points at halfway · finished champion"})}
+ add("Impressive win",mapped(p=>Math.max(0,...games.filter(g=>["FLIP","VENGEANCE"].includes(g.type)&&g.players.length>=2&&Object.keys(g.scores).length===g.players.length&&g.winners.length===1&&g.winners[0]===p).map(g=>g.scores[p]-Math.max(...Object.entries(g.scores).filter(([id])=>id!==p).map(([,n])=>n))))),1,n=>n+" point winning margin · Flip 7");
+ return results;
+}
+export function datedRecords(s){
+ const all=encounters(s),rows=[];
+ for(const t of types){const games=all.filter(g=>g.type===t);if(!games.length)continue;
+  const scores=games.flatMap(g=>Object.entries(g.scores).map(([p,score])=>({p,score,date:g.date})));
+  if(["FLIP","VENGEANCE"].includes(t)&&scores.length){const high=Math.max(...scores.map(r=>r.score)),best=scores.filter(r=>r.score===high);rows.push({title:typeLabel[t]+" · Highest final score",players:[...new Set(best.map(r=>r.p))],score:high,at:Math.max(...best.map(r=>r.date))})}
+  const wins=Object.fromEntries([...new Set(games.flatMap(g=>g.winners))].map(p=>[p,games.filter(g=>g.winners.includes(p)).length])),most=Math.max(0,...Object.values(wins)),leaders=Object.keys(wins).filter(p=>wins[p]===most);
+  if(most>0)rows.push({title:typeLabel[t]+" · Most wins",players:leaders,score:most,at:Math.max(...games.filter(g=>g.winners.some(p=>leaders.includes(p))).map(g=>g.date))});
+ }return rows;
 }

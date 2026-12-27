@@ -7,3 +7,8 @@ textarea{font:inherit;resize:vertical;min-height:74px;background:#15172b;border:
 
 .club-midnight{background:linear-gradient(135deg,#293c68,#18243c)}.club-aurora{background:linear-gradient(135deg,#0c493c,#20244f)}.club-ember{background:linear-gradient(135deg,#702c32,#291935)}
 #nav{overflow-x:auto;justify-content:space-between}#nav button{flex:1 0 54px;min-width:54px}
+.club-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.club-nav button{min-width:0;padding:10px 3px;font-size:.78rem;overflow-wrap:anywhere}
+.club-ocean{background:linear-gradient(135deg,#056477,#122949)}.club-blossom{background:linear-gradient(135deg,#883e69,#3a204f)}.club-galaxy{background:linear-gradient(135deg,#38227a,#101a44)}.club-forest{background:linear-gradient(135deg,#18553a,#102a2e)}.club-gold{background:linear-gradient(135deg,#8b6026,#3f2719)}
+.free-plate{display:inline-block;border:2px solid #ffe2ce;border-radius:12px;background:#151527cf;padding:6px 15px}
+@keyframes profileGlow231{0%,100%{box-shadow:0 0 0 2px #9d8cf4}50%{box-shadow:0 0 20px 4px #cba6ff}}
+@media(prefers-reduced-motion:no-preference){.animated-profile .avatar{animation:profileGlow231 2.4s infinite}}
