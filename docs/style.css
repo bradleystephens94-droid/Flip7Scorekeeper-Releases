@@ -14,3 +14,21 @@ textarea{font:inherit;resize:vertical;min-height:74px;background:#15172b;border:
 @media(prefers-reduced-motion:no-preference){.animated-profile .avatar{animation:profileGlow231 2.4s infinite}}
 
 .tv-link{display:block;padding:12px;border-radius:12px;color:inherit;background:#818cf825;text-align:center;font-weight:700}.recap-trend{display:flex;align-items:flex-end;gap:4px;overflow-x:auto}.recap-trend>div{flex:1;min-width:32px;text-align:center}.trend-track{height:110px;display:flex;align-items:flex-end;justify-content:center}.trend-track span{position:relative;display:block;width:80%;border-radius:6px;background:#646cd7;overflow:hidden}.trend-track i{display:block;position:absolute;bottom:0;width:100%;background:#4dd7b1}.recap-trend small{font-size:9px}
+
+/* V3 private family experience */
+.party-controls300{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.party-controls300 button{flex:0 1 auto;min-width:0}
+.latest300{padding:18px;border-radius:18px;background:linear-gradient(140deg,#263c50,#32254a);margin-bottom:14px;text-align:center;border:1px solid #78e4d466}
+.latest300 h2{font-size:clamp(1.4rem,5vw,2.3rem);margin:8px 0}
+.latest300 .avatar{width:68px;height:68px;display:inline-flex;vertical-align:middle}
+.latest300 p{margin:5px 0}
+.memory300{display:grid;gap:7px;padding:15px 0;border-bottom:1px solid #ffffff18}
+.memory300 small{opacity:.75}
+.memoryPhoto300{width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#0c1421}
+.trophy300{font-size:2rem}
+.featured300{display:flex;justify-content:center;border:1px solid #ffd58144;border-radius:14px;padding:9px;margin-bottom:8px}
+.profile-hero.compact-profile300{min-height:150px;padding:16px 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;text-align:left}
+.profile-hero.compact-profile300 .avatar{grid-row:1 / span 2;width:78px;height:78px}
+.profile-hero.compact-profile300 h1{margin:0;text-align:left;font-size:clamp(1.3rem,5vw,2rem)}
+.profile-hero.compact-profile300 .pill{justify-self:start}
+@media(prefers-reduced-motion:reduce){.latest300,.animated-profile{animation:none!important}}
