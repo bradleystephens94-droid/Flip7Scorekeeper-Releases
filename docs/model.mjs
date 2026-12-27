@@ -1,5 +1,5 @@
-export const types=["FLIP","VENGEANCE","UNO","MERCY","MACHI","CUSTOM"];
-export const typeLabel={FLIP:"Flip 7",VENGEANCE:"With a Vengeance",UNO:"UNO Classic",MERCY:"UNO No Mercy",MACHI:"Machi Koro",CUSTOM:"Custom game"};
+export const types=["FLIP","VENGEANCE","UNO","MERCY","MACHI","CUSTOM","CLUEDO","KITTENS"];
+export const typeLabel={FLIP:"Flip 7",VENGEANCE:"With a Vengeance",UNO:"UNO Classic",MERCY:"UNO No Mercy",MACHI:"Machi Koro",CUSTOM:"Custom game",CLUEDO:"Cluedo",KITTENS:"Exploding Kittens"};
 export const art=t=>"assets/gn_game_"+Math.max(0,types.indexOf(t))+".webp";
 export const arr=v=>Array.isArray(v)?v:[];
 export const player=(s,id)=>arr(s?.profiles).find(p=>p.id===id);
@@ -9,7 +9,7 @@ export function encounters(s){
     const scores=Object.fromEntries(arr(g.scores).map(x=>[x.profile,x.points]));
     const max=Math.max(...Object.values(scores));const type=g.edition==="CLASSIC"||!g.edition?"FLIP":"VENGEANCE";
     return {id:g.id,date:g.date,type,label:typeLabel[type],players:Object.keys(scores),scores,winners:Object.keys(scores).filter(p=>scores[p]===max),session:g.session,rounds:arr(g.rounds)};
-  }),...arr(s?.family?.matches).map(g=>({id:g.id,date:g.date,type:g.type,label:g.label||typeLabel[g.type],players:arr(g.players).map(p=>p.pid),scores:Object.fromEntries(arr(g.players).filter(p=>Number.isFinite(p.points)).map(p=>[p.pid,p.points])),winners:[g.winner],eliminated:arr(g.players).filter(p=>p.eliminated).map(p=>p.pid),session:g.session,rounds:arr(g.rounds),places:g.places||{}}))].sort((a,b)=>b.date-a.date||String(b.id).localeCompare(String(a.id)));
+  }),...arr(s?.family?.matches).map(g=>({id:g.id,date:g.date,type:g.type,label:g.label||typeLabel[g.type],players:arr(g.players).map(p=>p.pid),scores:Object.fromEntries(arr(g.players).filter(p=>Number.isFinite(p.points)).map(p=>[p.pid,p.points])),winners:[g.winner],eliminated:arr(g.players).filter(p=>p.eliminated).map(p=>p.pid),session:g.session,rounds:arr(g.rounds),places:g.places||{},durationMinutes:g.durationMinutes,metrics:Object.fromEntries(arr(g.players).map(p=>[p.pid,p.metric||{}])),eliminationOrder:arr(g.eliminationOrder)}))].sort((a,b)=>b.date-a.date||String(b.id).localeCompare(String(a.id)));
 }
 export function compare(g,a,b){
   if(!g.players.includes(a)||!g.players.includes(b))return null;
@@ -48,8 +48,8 @@ export function mergeCosmetics(s,overlays){
  return {...s,profiles:arr(s.profiles).map(p=>{const c=overlays.find(x=>x.profileId===p.id);return c?{...p,nickname:String(c.nickname||"").slice(0,40),avatar:c.avatar||p.avatar,bannerDesign:c.bannerDesign||p.bannerDesign,bannerColor:c.bannerColor||p.bannerColor}:p})};
 }
 
-export const legacyRule={at:0,retro:false,positions:[2,0,0,0,0,0,0,0,0,0],participation:1,weights:[1,1,1,1,1,1],tie:"full",flipBonus:0,streakBonus:0,nightBonus:0};
-export function validRule(r){return r&&Array.isArray(r.positions)&&r.positions.length===10&&r.positions.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&Array.isArray(r.weights)&&r.weights.length===6&&r.weights.every(n=>Number.isInteger(n)&&n>=1&&n<=5)&&[r.participation,r.flipBonus,r.streakBonus,r.nightBonus].every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&["full","split"].includes(r.tie)}
+export const legacyRule={at:0,retro:false,positions:[2,0,0,0,0,0,0,0,0,0],participation:1,weights:[1,1,1,1,1,1,1,1],tie:"full",flipBonus:0,streakBonus:0,nightBonus:0};
+export function validRule(r){return r&&Array.isArray(r.positions)&&r.positions.length===10&&r.positions.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&Array.isArray(r.weights)&&[6,8].includes(r.weights.length)&&r.weights.every(n=>Number.isInteger(n)&&n>=1&&n<=5)&&[r.participation,r.flipBonus,r.streakBonus,r.nightBonus].every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&["full","split"].includes(r.tie)}
 export const ruleAt=(rules,at)=>arr(rules).filter(r=>validRule(r)&&(r.retro||r.at<=at)).sort((a,b)=>b.at-a.at)[0]||legacyRule;
 export function ranks(g){
  if(["FLIP","VENGEANCE"].includes(g.type))return Object.fromEntries(g.players.filter(p=>Number.isFinite(g.scores[p])).map(p=>[p,1+Object.values(g.scores).filter(v=>v>g.scores[p]).length]));
@@ -93,6 +93,8 @@ export function fameRows(s,category,type="",season="All time"){
  case "Most Flip 7s":n=arr(s.games).filter(g=>ids.has(g.id)).flatMap(g=>arr(g.rounds).flatMap(r=>arr(r.results))).filter(r=>r.profile===p.id&&r.flip7===true).length;break;
  case "Most UNO hands":n=arr(s.family?.matches).filter(g=>ids.has(g.id)).flatMap(g=>arr(g.rounds)).filter(r=>r.winner===p.id).length;break;
  case "Most survival wins":n=arr(s.family?.matches).filter(g=>ids.has(g.id)&&g.winner===p.id&&arr(g.players).filter(r=>r.eliminated).length===g.players.length-1).length;break;
+ case "Most Defuses":n=arr(s.family?.matches).filter(g=>ids.has(g.id)).map(g=>arr(g.players).find(r=>r.pid===p.id)?.metric?.defuses).filter(Number.isFinite).reduce((n,v)=>n+v,0);break;
+ case "Recorded incorrect accusations":n=arr(s.family?.matches).filter(g=>ids.has(g.id)).map(g=>arr(g.players).find(r=>r.pid===p.id)?.metric?.accusations).filter(Number.isFinite).reduce((n,v)=>n+v,0);break;
  case "Fastest victory":n=Math.min(...arr(s.family?.matches).filter(g=>ids.has(g.id)&&g.winner===p.id).map(g=>arr(g.players).find(r=>r.pid===p.id)?.metric?.turns).filter(n=>n>0));break;
  default:n=0;
  }
