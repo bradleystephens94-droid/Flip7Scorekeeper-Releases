@@ -80,6 +80,7 @@ export const seasonOf=(d,monthly=false)=>new Date(d).toISOString().slice(0,month
 export const acceptsSeason=(d,k)=>k==="All time"||seasonOf(d,k.includes("-"))===k;
 export function seasons(s){const dates=encounters(s).map(g=>g.date);return ["All time",...[...new Set(dates.map(d=>seasonOf(d)))].sort().reverse(),...[...new Set(dates.map(d=>seasonOf(d,true)))].sort().reverse()]}
 export function fameRows(s,category,type="",season="All time"){
+ if(!fameCategories320(type).includes(category))return [];
  const gs=encounters(s).filter(g=>(!type||g.type===type)&&acceptsSeason(g.date,season)),points=leagueRows(s,gs,!type),ns=arr(s.nights).filter(n=>acceptsSeason(n.date,season)&&arr(s.family?.closedNights).includes(n.id));
  return arr(s.profiles).map(p=>{const played=gs.filter(g=>g.players.includes(p.id));if(!played.length)return null;let run=0,best=0;for(const g of [...played].reverse()){run=g.winners.includes(p.id)?run+1:0;best=Math.max(best,run)}const wins=played.filter(g=>g.winners.includes(p.id)).length,ids=new Set(played.map(g=>g.id));let n;
  switch(category){
@@ -149,3 +150,50 @@ export function duo250(s,a,b){
 
 export const villains310=["Thanos","Hela","Taskmaster","Killmonger","Ultron"];
 export function villainStats310(s,pid=null){return villains310.map(name=>{const entries=arr(s.family?.matches).filter(g=>g.type==="VILLAINOUS").flatMap(g=>arr(g.players).filter(p=>(pid===null||p.pid===pid)&&p.metric?.villain===name).map(p=>p.pid===g.winner));const wins=entries.filter(Boolean).length;return {name,games:entries.length,wins,losses:entries.length-wins,rate:entries.length?Math.floor(100*wins/entries.length):0}})}
+
+// All-game records never compare unlike point systems.
+export function fameCategories320(type=""){
+ const common=["League points","Most wins","Win rate","Best streak","Most games","Game nights attended"];
+ if(!type)return [...common,"Game night victories","Versatility"];
+ if(["FLIP","VENGEANCE"].includes(type))return [...common,"Highest game","Highest round","Most Flip 7s"];
+ if(type==="UNO")return [...common,"Highest game","Most UNO hands"];
+ if(type==="MERCY")return [...common,"Most survival wins"];
+ if(type==="MACHI")return [...common,"Fastest victory"];
+ if(type==="CLUEDO")return [...common,"Fastest victory","Recorded incorrect accusations"];
+ if(type==="KITTENS")return [...common,"Most survival wins","Most Defuses"];
+ return common;
+}
+export function statRows320(s,id,type="",season="All time"){
+ const games=encounters(s).filter(g=>g.players.includes(id)&&(!type||g.type===type)&&acceptsSeason(g.date,season));
+ let run=0,best=0;for(const g of [...games].reverse()){run=g.winners.includes(id)?run+1:0;best=Math.max(best,run)}
+ const wins=games.filter(g=>g.winners.includes(id)).length,keys=new Set(games.map(g=>g.id));
+ const xp=season==="All time"&&!type?stats(s,id).xp:arr(s.progress?.events).filter(e=>e.player===id&&(type?keys.has(e.gameId):acceptsSeason(e.date,season))).reduce((n,e)=>n+(Number(e.amount)||0),0);
+ const out=[["Games",games.length],["Wins",wins],["Win rate",games.length?(100*wins/games.length).toFixed(1)+"%":"—"],["Best streak",best],["XP",xp]];
+ const max=values=>values.filter(Number.isFinite).length?Math.max(...values.filter(Number.isFinite)):"—";
+ const sum=values=>values.filter(Number.isFinite).length?values.filter(Number.isFinite).reduce((a,b)=>a+b,0):"—";
+ const values=k=>games.map(g=>g.metrics?.[id]?.[k]);
+ const roundRows=games.flatMap(g=>g.rounds.flatMap(r=>arr(r.results).filter(x=>x.profile===id)));
+ if(type==="FLIP"||type==="VENGEANCE"){
+   const finals=games.map(g=>g.scores[id]),known=roundRows.filter(r=>typeof r.flip7==="boolean");
+   out.push(["Highest game",max(finals)],["Highest round",max(roundRows.map(r=>r.points))],["Flip 7s",known.length?known.filter(r=>r.flip7).length:"—"],["Bust rate",roundRows.length?(100*roundRows.filter(r=>r.bust).length/roundRows.length).toFixed(1)+"%":"—"],["Recorded rounds",roundRows.length],["Average game",finals.length?(finals.reduce((a,b)=>a+b,0)/finals.length).toFixed(1):"—"]);
+ }else if(type==="UNO")out.push(["Highest points",max(games.map(g=>g.scores[id]))],["Hands won",games.flatMap(g=>g.rounds).filter(r=>r.winner===id).length],["Cards drawn (recorded)",sum(values("cards"))]);
+ else if(type==="MERCY"||type==="KITTENS"){out.push(["Eliminated",games.filter(g=>g.eliminated?.includes(id)).length]);if(type==="KITTENS")out.push(["Defuses (recorded)",sum(values("defuses"))]);}
+ else if(type==="MACHI")out.push(["Best coins",max(values("coins"))],["Landmarks (recorded)",sum(values("landmarks"))]);
+ else if(type==="CLUEDO")out.push(["Cases solved",wins],["Incorrect accusations (recorded)",sum(values("accusations"))]);
+ else if(type==="JAIPUR")out.push(["Best round (rupees)",max(games.flatMap(g=>g.rounds.map(r=>r.jaipur250?.totals?.[id])))],["Round wins",games.flatMap(g=>g.rounds).filter(r=>r.winner===id).length],["2–0 wins",games.filter(g=>g.winners.includes(id)&&g.rounds.length===2).length]);
+ else if(type==="VILLAINOUS")for(const v of ["Thanos","Hela","Taskmaster","Killmonger","Ultron"]){const played=games.filter(g=>g.metrics?.[id]?.villain===v);out.push([v,played.length?played.filter(g=>g.winners.includes(id)).length+"/"+played.length+" wins":"—"])}
+ else if(!type){const counts={};for(const g of games)counts[g.label]=(counts[g.label]||0)+1;out.push(["Most played",Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||"—"])}
+ return out;
+}
+export function rewardMatches320(id,type=""){
+ if(!type)return true;
+ if(id.startsWith("jp_"))return type==="JAIPUR";
+ if(id.startsWith("mv_"))return type==="VILLAINOUS";
+ if(id.startsWith("cl_"))return type==="CLUEDO";
+ if(id.startsWith("ek_"))return type==="KITTENS";
+ if(id.startsWith("gn_uno"))return type==="UNO";
+ if(["gn_mercy","gn_survivor"].includes(id))return type==="MERCY";
+ if(["gn_mayor","gn_metro"].includes(id))return type==="MACHI";
+ if(id.startsWith("gn_"))return false;
+ return ["FLIP","VENGEANCE"].includes(type);
+}

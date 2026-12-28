@@ -1,4 +1,4 @@
-const CACHE="games-night-shell-310-v1";
+const CACHE="games-night-shell-320-v1";
 const ASSETS=["./party300.mjs","./assets/gn_avatars_250.webp","./assets/gn_banners_250.webp","./assets/gn_medals_250.webp","./","./index.html","./style.css","./app.js","./model.mjs","./recap240.mjs","./tv.html","./tv240.mjs","./tv240.css","./qr240.mjs","./assets/gn_avatars_240.webp","./assets/gn_banners_240.webp","./catalog.mjs","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png","./assets/games_night_icon.webp","./assets/gn_avatar_66.webp","./assets/gn_avatar_67.webp","./assets/gn_medals_231.webp","./assets/gn_avatars_231_a.webp","./assets/gn_avatars_231_b.webp","./assets/gn_banners_231.webp","./assets/banner_midnight_mystery.webp","./assets/banner_cat_chaos.webp",...Array.from({length:10},(_,i)=>"./assets/gn_game_"+i+".webp")];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("games-night-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
