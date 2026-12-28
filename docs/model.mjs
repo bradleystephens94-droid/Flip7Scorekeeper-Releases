@@ -1,5 +1,5 @@
-export const types=["FLIP","VENGEANCE","UNO","MERCY","MACHI","CUSTOM","CLUEDO","KITTENS","JAIPUR"];
-export const typeLabel={FLIP:"Flip 7",VENGEANCE:"With a Vengeance",UNO:"UNO Classic",MERCY:"UNO No Mercy",MACHI:"Machi Koro",CUSTOM:"Custom game",CLUEDO:"Cluedo",KITTENS:"Exploding Kittens",JAIPUR:"Jaipur"};
+export const types=["FLIP","VENGEANCE","UNO","MERCY","MACHI","CUSTOM","CLUEDO","KITTENS","JAIPUR","VILLAINOUS"];
+export const typeLabel={FLIP:"Flip 7",VENGEANCE:"With a Vengeance",UNO:"UNO Classic",MERCY:"UNO No Mercy",MACHI:"Machi Koro",CUSTOM:"Custom game",CLUEDO:"Cluedo",KITTENS:"Exploding Kittens",JAIPUR:"Jaipur",VILLAINOUS:"Marvel Villainous"};
 export const art=t=>"assets/gn_game_"+Math.max(0,types.indexOf(t))+".webp";
 export const arr=v=>Array.isArray(v)?v:[];
 export const player=(s,id)=>arr(s?.profiles).find(p=>p.id===id);
@@ -49,7 +49,7 @@ export function mergeCosmetics(s,overlays){
 }
 
 export const legacyRule={at:0,retro:false,positions:[2,0,0,0,0,0,0,0,0,0],participation:1,weights:[1,1,1,1,1,1,1,1],tie:"full",flipBonus:0,streakBonus:0,nightBonus:0};
-export function validRule(r){return r&&Array.isArray(r.positions)&&r.positions.length===10&&r.positions.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&Array.isArray(r.weights)&&[6,8,9].includes(r.weights.length)&&r.weights.every(n=>Number.isInteger(n)&&n>=1&&n<=5)&&[r.participation,r.flipBonus,r.streakBonus,r.nightBonus].every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&["full","split"].includes(r.tie)}
+export function validRule(r){return r&&Array.isArray(r.positions)&&r.positions.length===10&&r.positions.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&Array.isArray(r.weights)&&[6,8,9,10].includes(r.weights.length)&&r.weights.every(n=>Number.isInteger(n)&&n>=1&&n<=5)&&[r.participation,r.flipBonus,r.streakBonus,r.nightBonus].every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&["full","split"].includes(r.tie)}
 export const ruleAt=(rules,at)=>arr(rules).filter(r=>validRule(r)&&(r.retro||r.at<=at)).sort((a,b)=>b.at-a.at)[0]||legacyRule;
 export function ranks(g){
  if(["FLIP","VENGEANCE"].includes(g.type))return Object.fromEntries(g.players.filter(p=>Number.isFinite(g.scores[p])).map(p=>[p,1+Object.values(g.scores).filter(v=>v>g.scores[p]).length]));
@@ -129,7 +129,7 @@ export function datedRecords(s){
 
 export function shelfGames250(s){
  const overrides=new Map(arr(s?.family?.shelf250).map(g=>[g.id,g]));
- const max={FLIP:18,VENGEANCE:18,UNO:10,MERCY:6,MACHI:4,CLUEDO:6,KITTENS:5,JAIPUR:2};
+ const max={FLIP:18,VENGEANCE:18,UNO:10,MERCY:6,MACHI:4,CLUEDO:6,KITTENS:5,JAIPUR:2,VILLAINOUS:5};
  return [...types.filter(t=>t!=="CUSTOM").map(t=>({...{id:"builtin:"+t,type:t,title:typeLabel[t],min:2,max:max[t],minutes:t==="CLUEDO"?45:30,owned:true,favorite:false},...overrides.get("builtin:"+t)})),...arr(s?.family?.shelf250).filter(g=>g.type==="CUSTOM")];
 }
 export function shelfRecords250(s,g){
@@ -146,3 +146,6 @@ export function duo250(s,a,b){
  const margins=games.filter(g=>g.type==="JAIPUR").flatMap(g=>g.rounds.map(r=>r.jaipur250?.totals).filter(t=>t&&Number.isFinite(t[a])&&Number.isFinite(t[b])).map(t=>Math.abs(t[a]-t[b])));
  return {games:games.length,wins:games.filter(g=>g.winners.includes(a)&&!g.winners.includes(b)).length,losses:games.filter(g=>g.winners.includes(b)&&!g.winners.includes(a)).length,streak:best,closest:margins.length?Math.min(...margins):null};
 }
+
+export const villains310=["Thanos","Hela","Taskmaster","Killmonger","Ultron"];
+export function villainStats310(s,pid=null){return villains310.map(name=>{const entries=arr(s.family?.matches).filter(g=>g.type==="VILLAINOUS").flatMap(g=>arr(g.players).filter(p=>(pid===null||p.pid===pid)&&p.metric?.villain===name).map(p=>p.pid===g.winner));const wins=entries.filter(Boolean).length;return {name,games:entries.length,wins,losses:entries.length-wins,rate:entries.length?Math.floor(100*wins/entries.length):0}})}
